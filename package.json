@@ -1,44 +1,44 @@
 {
-  "name": "cbctx",
-  "version": "0.1.0",
-  "description": "pack codebase context into text for llms and apply their changes",
-  "license": "MIT",
-  "author": "qaptivator",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/qaptivator/cbcontext.git"
-  },
-  "homepage": "https://github.com/qaptivator/cbcontext",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "bin": {
-    "cbctx": "./dist/cli/index.js"
-  },
-  "engines": {
-    "node": ">=18.0.0"
-  },
-  "scripts": {
-    "dev": "ts-node src/cli/index.ts",
-    "build": "tsc",
-    "prepublishOnly": "npm run build",
-    "type-check": "tsc --noEmit"
-  },
-  "dependencies": {
-    "commander": "^11.0.0",
-    "fast-glob": "^3.3.0",
-    "clipboardy": "^3.0.0",
-    "chalk": "^4.1.2",
-    "fs-extra": "^11.1.0",
-    "js-tiktoken": "^1.0.7"
-  },
-  "devDependencies": {
-    "@types/fs-extra": "^11.0.4",
-    "@types/node": "^20.0.0",
-    "typescript": "^5.0.0",
-    "ts-node": "^10.9.0"
-  },
-  "files": [
-    "dist",
-    "README.md"
-  ]
+	"name": "cbctx",
+	"version": "0.1.0",
+	"description": "Codebase context for LLMs",
+	"license": "MIT",
+	"author": "qaptivator",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/qaptivator/cbcontext.git"
+	},
+	"homepage": "https://github.com/qaptivator/cbcontext",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"bin": {
+		"cbctx": "./dist/cli/index.js"
+	},
+	"engines": {
+		"node": ">=18.0.0"
+	},
+	"scripts": {
+		"dev": "ts-node src/cli/index.ts",
+		"build": "tsc",
+		"prepublishOnly": "npm run build",
+		"type-check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"commander": "^11.0.0",
+		"fast-glob": "^3.3.0",
+		"clipboardy": "^3.0.0",
+		"chalk": "^4.1.2",
+		"fs-extra": "^11.1.0",
+		"js-tiktoken": "^1.0.7"
+	},
+	"devDependencies": {
+		"@types/fs-extra": "^11.0.4",
+		"@types/node": "^20.0.0",
+		"typescript": "^5.0.0",
+		"ts-node": "^10.9.0"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	]
 }

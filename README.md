@@ -1,5 +1,7 @@
 # cbcontext (cbctx)
 
+_Codebase context for LLMs_
+
 pack codebase context into text for llms and apply their changes
 
 # usage
