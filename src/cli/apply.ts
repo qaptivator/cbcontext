@@ -13,49 +13,164 @@ export interface FileChange {
 }
 
 export interface LLMResponse {
+	summary?: string
 	changes: FileChange[]
 }
 
 function applyFuzzy(original: string, patch: string): string {
 	let result = original
 	const blocks = patch.split(/\n---+\n/)
+
 	for (const block of blocks) {
-		const [search, replace] = block.split(/\n\+\+\+\n/)
+		const parts = block.split(/\n\+\+\+\n/)
+		if (parts.length !== 2) continue
+
+		const [search, replace] = parts
 		if (!search || replace === undefined) continue
+
 		if (result.includes(search)) {
 			result = result.replace(search, replace)
+		} else {
+			throw new Error(
+				`Fuzzy search block not found:\n${search.substring(0, 50)}...`
+			)
 		}
 	}
+
 	return result
 }
 
 export async function apply(): Promise<void> {
-	const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
-	const json = await clipboardy.read()
-	let parsed: LLMResponse
-
 	try {
-		parsed = JSON.parse(json)
-	} catch {
-		console.error(chalk.red('Clipboard does not contain valid JSON'))
-		rl.close()
-		return
-	}
+		console.log(chalk.blue.bold('\n📝 Applying changes from LLM response...\n'))
 
-	for (const change of parsed.changes) {
-		const filePath = path.resolve(process.cwd(), change.path)
-		await fs.ensureDir(path.dirname(filePath))
+		const rl = readline.createInterface({
+			input: process.stdin,
+			output: process.stdout,
+		})
 
-		if (change.type === 'fuzzy' && (await fs.pathExists(filePath))) {
-			const original = await fs.readFile(filePath, 'utf8')
-			const next = applyFuzzy(original, change.content)
-			await fs.writeFile(filePath, next, 'utf8')
-			console.log(chalk.yellow(`Fuzzy-applied ${change.path}`))
-		} else {
-			await fs.writeFile(filePath, change.content, 'utf8')
-			console.log(chalk.green(`Wrote ${change.path}`))
+		const question = (prompt: string): Promise<string> => {
+			return new Promise((resolve) => {
+				rl.question(prompt, resolve)
+			})
 		}
-	}
 
-	rl.close()
+		// Try to read from clipboard first
+		let responseText = ''
+		try {
+			responseText = await clipboardy.read()
+			console.log(chalk.gray('✓ Loaded response from clipboard\n'))
+		} catch {
+			console.log(
+				chalk.gray('⚠️  Could not read clipboard, please paste manually:\n')
+			)
+			responseText = await question(
+				chalk.yellow('Paste the LLM response JSON:\n> ')
+			)
+		}
+
+		let response: LLMResponse
+
+		try {
+			// Clean up potential markdown code blocks if the LLM ignored instructions
+			const cleanJson = responseText
+				.replace(/^```json\s*/i, '')
+				.replace(/^```\s*/i, '')
+				.replace(/```\s*$/, '')
+				.trim()
+
+			response = JSON.parse(cleanJson)
+		} catch (error) {
+			console.error(chalk.red('❌ Invalid JSON format received.'))
+			console.error(chalk.gray('Make sure the response is valid JSON.'))
+			rl.close()
+			process.exit(1)
+		}
+
+		if (!response.changes || !Array.isArray(response.changes)) {
+			console.error(chalk.red('❌ Response must contain a "changes" array'))
+			rl.close()
+			process.exit(1)
+		}
+
+		// --- DISPLAY SUMMARY ---
+		if (response.summary) {
+			console.log(chalk.magenta.bold('🤖 AI Summary:'))
+			console.log(chalk.white(response.summary))
+			console.log()
+		}
+
+		// --- DISPLAY CHANGES ---
+		console.log(
+			chalk.blue(`Found ${response.changes.length} file change(s):\n`)
+		)
+
+		for (const change of response.changes) {
+			const exists = fs.existsSync(change.path)
+			const typeLabel = change.type === 'fuzzy' ? 'FUZZY' : 'FULL'
+			const symbol = exists ? 'MOD' : 'NEW'
+			const color = exists ? chalk.cyan : chalk.green
+
+			console.log(color(`  [${symbol}] ${change.path} (${typeLabel})`))
+		}
+
+		const confirm = await question(
+			chalk.yellow('\nApply these changes? (yes/no): ')
+		)
+
+		if (confirm.toLowerCase() !== 'yes' && confirm.toLowerCase() !== 'y') {
+			console.log(chalk.gray('Cancelled.'))
+			rl.close()
+			return
+		}
+
+		let successCount = 0
+		const errors: Array<{ file: string; error: string }> = []
+
+		for (const change of response.changes) {
+			try {
+				const filePath = path.resolve(process.cwd(), change.path)
+				const dir = path.dirname(filePath)
+
+				await fs.ensureDir(dir)
+
+				if (change.type === 'fuzzy' && fs.existsSync(filePath)) {
+					const original = await fs.readFile(filePath, 'utf-8')
+					const patched = applyFuzzy(original, change.content)
+					await fs.writeFile(filePath, patched, 'utf-8')
+					console.log(chalk.yellow(`✓ Fuzzy-applied ${change.path}`))
+				} else {
+					await fs.writeFile(filePath, change.content, 'utf-8')
+					console.log(chalk.green(`✓ Wrote ${change.path}`))
+				}
+
+				successCount++
+			} catch (error) {
+				const errorMsg = error instanceof Error ? error.message : String(error)
+				console.error(chalk.red(`✗ Failed to apply ${change.path}`))
+				errors.push({
+					file: change.path,
+					error: errorMsg,
+				})
+			}
+		}
+
+		console.log(
+			chalk.bold(
+				`\n✅ Applied ${successCount}/${response.changes.length} changes successfully!\n`
+			)
+		)
+
+		if (errors.length > 0) {
+			console.error(chalk.red.bold('⚠️  Errors encountered:'))
+			errors.forEach(({ file, error }) => {
+				console.error(chalk.red(`  • ${file}: ${error}`))
+			})
+		}
+
+		rl.close()
+	} catch (error) {
+		console.error(chalk.red('❌ Error applying changes:'), error)
+		process.exit(1)
+	}
 }
