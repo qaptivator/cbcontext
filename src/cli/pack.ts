@@ -12,24 +12,57 @@ import {
 import { formatPackedContext, renderFileContent } from '../core/formatter'
 import { countTokens, estimateTokens } from '../core/tokenCounter'
 import { extractSkeleton } from '../core/skeletonizer'
-import { COMMON_CONFIG_FILES } from '../core/config'
+import { COMMON_CONFIG_FILES, GLOB_IGNORES } from '../core/config'
 import clipboardy from 'clipboardy'
 import fs from 'fs-extra'
 import path from 'path'
+import glob from 'fast-glob'
 
 export async function pack(): Promise<void> {
 	try {
 		console.log(chalk.blue.bold('\n📦 Packing codebase context...\n'))
 
-		const cbcontext = await parseCBContext()
+		// Find all .cbcontext files in the codebase
+		const cbcontextFiles = await glob('**/.cbcontext', {
+			ignore: GLOB_IGNORES,
+		})
+
+		if (cbcontextFiles.length === 0) {
+			console.error(
+				chalk.red(
+					'❌ No .cbcontext files found in codebase. Consider making one to include relevant files with `@file/path`. Continuing forward without file context, but with file tree'
+				)
+			)
+			process.exit(1)
+		} else {
+			console.log(
+				chalk.cyan(`Found ${cbcontextFiles.length} .cbcontext file(s):`)
+			)
+			for (const [f, i] of cbcontextFiles.entries()) {
+				console.log(chalk.gray(`  ${i + 1}. ${f}`))
+			}
+		}
+
+		// Parse all .cbcontext files
+		const allReferences: string[] = []
+		const allInstructions: string[] = []
+
+		for (const cbcontextFile of cbcontextFiles) {
+			const context = await parseCBContext(cbcontextFile)
+			allReferences.push(...context.references)
+			if (context.instructions) {
+				allInstructions.push(context.instructions)
+			}
+		}
+
 		const cursorRules = await loadCursorRules()
 		const fileTree = await buildFileTree()
 		const commonConfigs = await loadCommonConfigs()
 
-		console.log(chalk.green('✓ Parsed .cbcontext'))
+		console.log(chalk.green('✓ Parsed all .cbcontext files'))
 		console.log(chalk.green('✓ Built file tree'))
 
-		const resolved = await resolveReferences(cbcontext.references)
+		const resolved = await resolveReferences(allReferences)
 		console.log(chalk.green(`✓ Resolved ${resolved.size} file references`))
 
 		const includedFiles = new Set<string>()
@@ -57,13 +90,14 @@ export async function pack(): Promise<void> {
 		}
 
 		const fileTreeStr = renderFileTree(fileTree)
+		const combinedInstructions = allInstructions.join('\n\n')
 		const packed = formatPackedContext(
 			fileTreeStr,
-			cbcontext.instructions,
+			combinedInstructions,
 			commonConfigs,
 			cursorRules,
 			resolvedContent,
-			estimateTokens(resolvedContent + cbcontext.instructions)
+			estimateTokens(resolvedContent + combinedInstructions)
 		)
 
 		const tokens = countTokens(packed)

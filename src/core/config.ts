@@ -11,6 +11,8 @@ export const COMMON_CONFIG_FILES = [
 	'.codeiumrules',
 ]
 
+export const GLOB_IGNORES = ['node_modules', 'dist', 'build', '.git']
+
 export const SYSTEM_PROMPT = `You are a code modification assistant. When asked to modify code, respond ONLY with a valid JSON object in this exact format:
 
 {

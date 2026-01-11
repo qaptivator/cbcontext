@@ -1,7 +1,7 @@
 import fs from 'fs-extra'
 import path from 'path'
 import glob from 'fast-glob'
-import { COMMON_CONFIG_FILES } from './config'
+import { COMMON_CONFIG_FILES, GLOB_IGNORES } from './config'
 
 export interface CBContextFile {
 	references: string[]
@@ -68,7 +68,7 @@ export async function resolveReferences(
 
 		if (pattern === 'all') {
 			const files = await glob('**/*', {
-				ignore: ['node_modules', 'dist', '.git', 'build'],
+				ignore: GLOB_IGNORES,
 				absolute: false,
 			})
 
@@ -81,7 +81,7 @@ export async function resolveReferences(
 			}
 		} else {
 			const files = await glob(pattern, {
-				ignore: ['node_modules', 'dist', '.git', 'build'],
+				ignore: GLOB_IGNORES,
 				absolute: false,
 			})
 
