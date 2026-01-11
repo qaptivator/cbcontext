@@ -19,22 +19,32 @@ export interface LLMResponse {
 
 function applyFuzzy(original: string, patch: string): string {
 	let result = original
-	const blocks = patch.split(/\n---+\n/)
 
-	for (const block of blocks) {
-		const parts = block.split(/\n\+\+\+\n/)
-		if (parts.length !== 2) continue
+	// Split by blank line + separator to handle multiple blocks
+	const blockStrings = patch.split(/\n\n+/)
+
+	for (const blockStr of blockStrings) {
+		const parts = blockStr.split(/\n---\n\+\+\+\n/)
+
+		if (parts.length !== 2) {
+			continue // Skip malformed blocks
+		}
 
 		const [search, replace] = parts
-		if (!search || replace === undefined) continue
 
-		if (result.includes(search)) {
-			result = result.replace(search, replace)
-		} else {
+		if (!search.trim() || replace === undefined) {
+			continue
+		}
+
+		if (!result.includes(search)) {
 			throw new Error(
-				`Fuzzy search block not found:\n${search.substring(0, 50)}...`
+				`Fuzzy search block not found. Expected:\n${search
+					.substring(0, 80)
+					.replace(/\n/g, '\\n')}...`
 			)
 		}
+
+		result = result.replace(search, replace)
 	}
 
 	return result
