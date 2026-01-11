@@ -1,0 +1,12 @@
+@@src/**/*.ts
+@package.json
+
+This is a TypeScript CLI tool for managing codebase context for LLMs.
+Key features:
+- Pack: Generates a formatted context message from .cbcontext files and code
+- Apply: Takes JSON responses from LLMs and applies file changes
+- Token counting to estimate context size
+- File skeletonization for better token efficiency
+- Glob pattern support for flexible file inclusion
+
+Code style: Modern TypeScript, use clear names, async/await patterns.
