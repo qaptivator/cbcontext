@@ -21,6 +21,20 @@ const CONFIGS: Record<string, LanguageConfig> = {
 		keepPatterns: [/^import\s/],
 		ignorePatterns: [/^\/\//, /^\/\*/],
 	},
+	js: {
+		braceBased: true,
+		blocks: [
+			{ pattern: /^(export\s+)?(class)\b/, mode: 'full' },
+			{
+				pattern:
+					/^(export\s+)?(async\s+)?(function|const|let|var)\s+\w+\s*=\s*(async\s*)?\(/,
+				mode: 'signature',
+			},
+			{ pattern: /^(export\s+)?(async\s+)?function\b/, mode: 'signature' },
+		],
+		keepPatterns: [/^import\s/, /^export\s+(default|{)/],
+		ignorePatterns: [/^\/\//, /^\/\*/],
+	},
 	py: {
 		braceBased: false,
 		blocks: [
@@ -41,6 +55,25 @@ const CONFIGS: Record<string, LanguageConfig> = {
 		],
 		keepPatterns: [/^package|import\b/],
 		ignorePatterns: [/^\/\//],
+	},
+	rs: {
+		braceBased: true,
+		blocks: [
+			{
+				pattern: /^(pub\s+)?(struct|enum|trait)\b/,
+				mode: 'full',
+			},
+			{
+				pattern: /^(pub\s+)?(async\s+)?fn\b/,
+				mode: 'signature',
+			},
+			{
+				pattern: /^(pub\s+)?impl\b/,
+				mode: 'full',
+			},
+		],
+		keepPatterns: [/^use\s/],
+		ignorePatterns: [/^\/\//, /^\/\*/],
 	},
 }
 
