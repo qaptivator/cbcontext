@@ -65,6 +65,12 @@ chmod +x dist/cli/index.js
 npm link
 ```
 
+# todo
+
+- [ ] make fuzzy diffing use two separate fields instead of +++ and ---
+- [ ] make better configurability
+- [ ] make skeletonizing support more programming languages
+
 # license
 
 MIT
