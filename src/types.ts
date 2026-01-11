@@ -3,9 +3,12 @@ export interface CBContextFile {
 	instructions: string
 }
 
+export type ChangeType = 'full' | 'fuzzy'
+
 export interface FileChange {
 	path: string
 	content: string
+	type?: ChangeType
 }
 
 export interface LLMResponse {
