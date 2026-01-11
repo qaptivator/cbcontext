@@ -58,7 +58,8 @@ When 'type' is "fuzzy", the 'content' string must contain one or more blocks for
 - **JSON ONLY**: Your entire response must be parseable by 'JSON.parse()'.
 - **PATHS**: Use relative paths (e.g., "src/utils.ts").
 - **DEPENDENCIES**: If you create a new file, ensure it is properly imported/exported where necessary.
-- **NO PLACEHOLDERS**: In "full" mode, never use comments like ' // ... rest of code', and output the whole file, unless asked to by user.`
+- **NO PLACEHOLDERS**: In "full" mode, never use comments like ' // ... rest of code', and output the whole file, unless asked to by user.
+- **HOLD**: Do not do any modifications if this is the first message the user sent. Provide a neutral summary, saying that you understood the context and are now ready to act.`
 
 // ------- V3
 
