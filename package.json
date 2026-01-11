@@ -21,7 +21,8 @@
 		"dev": "ts-node src/cli/index.ts",
 		"build": "tsc",
 		"prepublishOnly": "npm run build",
-		"type-check": "tsc --noEmit"
+		"type-check": "tsc --noEmit",
+		"blink": "npm run build && npm link"
 	},
 	"dependencies": {
 		"commander": "^11.0.0",
