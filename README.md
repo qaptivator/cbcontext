@@ -47,6 +47,24 @@ although, it has special tags, which you can use to further improve it:
 
 **note:** for compatability, this cli will also add `.cursorrules`, `.windsurfrules` and so on into the context as well, so you can plug in and immediately use your existing rules. **ALTHOUGH** it doesnt parse `@` tags the same way as `.cbcontext` ones, so if you want to include relevant files, use our config.
 
+# build locally
+
+if you want to test this package locally, do:
+
+```bash
+# 1. install dependencies
+npm install
+
+# 2. compile TypeScript to JavaScript (creates the /dist folder)
+npm run build
+
+# 3. grant execution permissions (Linux/macOS only)
+chmod +x dist/cli/index.js
+
+# 4. link the package globally on your machine
+npm link
+```
+
 # license
 
 MIT
