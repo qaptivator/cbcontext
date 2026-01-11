@@ -4,7 +4,7 @@ interface LanguageConfig {
 	blocks: { pattern: RegExp; mode: BlockMode }[]
 	keepPatterns: RegExp[]
 	ignorePatterns: RegExp[]
-	braceBased: boolean // True for TS, Go, Rust. False for Python.
+	braceBased: boolean
 }
 
 const CONFIGS: Record<string, LanguageConfig> = {
@@ -24,7 +24,7 @@ const CONFIGS: Record<string, LanguageConfig> = {
 	py: {
 		braceBased: false,
 		blocks: [
-			{ pattern: /^(class)\b/, mode: 'full' }, // In Python, we usually want the class structure
+			{ pattern: /^(class)\b/, mode: 'full' },
 			{ pattern: /^(async\s+)?(def)\b/, mode: 'signature' },
 		],
 		keepPatterns: [/^(import|from)\s/],
@@ -39,16 +39,7 @@ const CONFIGS: Record<string, LanguageConfig> = {
 			},
 			{ pattern: /^func\b/, mode: 'signature' },
 		],
-		keepPatterns: [/^(package|import|type|const|var)\s/],
-		ignorePatterns: [/^\/\//],
-	},
-	rs: {
-		braceBased: true,
-		blocks: [
-			{ pattern: /^(pub\s+)?(struct|enum|trait|type|impl)\b/, mode: 'full' },
-			{ pattern: /^(pub\s+)?(async\s+)?fn\b/, mode: 'signature' },
-		],
-		keepPatterns: [/^use\s/],
+		keepPatterns: [/^package|import\b/],
 		ignorePatterns: [/^\/\//],
 	},
 }
@@ -63,74 +54,82 @@ export function extractSkeleton(content: string, fileName: string): string {
 	const lines = content.split('\n')
 	const skeleton: string[] = []
 
-	let currentMode: BlockMode | null = null
 	let braceStack = 0
 	let isCapturingSignature = false
+	let skipUntilBraceLevel: number | null = null
+	let currentBlockMode: BlockMode | null = null
 
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i]
 		const trimmed = line.trim()
 
+		// 1. Skip comments and empty lines
 		if (!trimmed || config.ignorePatterns.some((re) => re.test(trimmed)))
 			continue
 
-		// --- 1. HANDLE BRACE TRACKING ---
 		const openBraces = (line.match(/{/g) || []).length
 		const closeBraces = (line.match(/}/g) || []).length
 
-		// --- 2. SIGNATURE CAPTURE (Multi-line signatures) ---
+		// 2. Are we currently skipping a function body?
+		if (skipUntilBraceLevel !== null) {
+			braceStack += openBraces - closeBraces
+			if (braceStack <= skipUntilBraceLevel) {
+				skipUntilBraceLevel = null // We are back at the top level
+			}
+			continue
+		}
+
+		// 3. Multi-line Signature Capture (Waiting for the opening { )
 		if (isCapturingSignature) {
 			skeleton.push(line)
-			if (line.includes('{') || (lang === 'py' && line.includes(':'))) {
+			braceStack += openBraces - closeBraces
+
+			if (line.includes('{')) {
 				isCapturingSignature = false
-				// If it's a signature-only block, we add a closing hint and move on
-				if (currentMode === 'signature' && config.braceBased) {
-					// Append a placeholder so it doesn't look like an error
-					skeleton[skeleton.length - 1] = skeleton[skeleton.length - 1].replace(
-						/{$/,
-						'{ /* ... */ }'
-					)
-					currentMode = null
+				if (currentBlockMode === 'signature') {
+					// Replace the { with a placeholder and start skipping the body
+					skeleton[skeleton.length - 1] = line.split('{')[0] + '{ /* ... */ }'
+					skipUntilBraceLevel = braceStack - 1
 				}
 			}
-			if (config.braceBased) braceStack += openBraces - closeBraces
 			continue
 		}
 
-		// --- 3. FULL BLOCK CAPTURE ---
-		if (currentMode === 'full' && config.braceBased) {
+		// 4. Full Block Capture (Interfaces/Types)
+		if (currentBlockMode === 'full') {
 			skeleton.push(line)
 			braceStack += openBraces - closeBraces
-			if (braceStack <= 0) currentMode = null
+			if (braceStack <= 0) currentBlockMode = null
 			continue
 		}
 
-		// --- 4. TOP LEVEL / IDLE STATE ---
-		// Check "Keep" patterns (Imports, etc.)
+		// 5. Check Top-Level Patterns
 		if (config.keepPatterns.some((re) => re.test(trimmed))) {
 			skeleton.push(line)
 			continue
 		}
 
-		// Check Block triggers
+		// 6. Detect new Blocks
 		const blockMatch = config.blocks.find((b) => b.pattern.test(trimmed))
 		if (blockMatch) {
-			currentMode = blockMatch.mode
-			skeleton.push(line)
-
-			const hasOpener = config.braceBased
-				? line.includes('{')
-				: line.includes(':')
+			currentBlockMode = blockMatch.mode
+			const hasOpener = line.includes('{')
 
 			if (!hasOpener) {
+				skeleton.push(line)
 				isCapturingSignature = true
-			} else if (currentMode === 'signature' && config.braceBased) {
-				// One-liner signature: function foo() { ... } -> function foo() { /* ... */ }
-				skeleton[skeleton.length - 1] = line.replace(/{.*$/, '{ /* ... */ }')
-				currentMode = null
+			} else {
+				if (currentBlockMode === 'signature') {
+					// Keep only the signature part, ignore the body immediately
+					skeleton.push(line.split('{')[0] + '{ /* ... */ }')
+					braceStack += openBraces - closeBraces
+					skipUntilBraceLevel = braceStack - 1
+				} else {
+					// Keep the whole line for interfaces
+					skeleton.push(line)
+					braceStack += openBraces - closeBraces
+				}
 			}
-
-			if (config.braceBased) braceStack += openBraces - closeBraces
 			continue
 		}
 	}
