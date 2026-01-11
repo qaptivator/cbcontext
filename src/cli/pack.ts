@@ -12,6 +12,7 @@ import {
 import { formatPackedContext, renderFileContent } from '../core/formatter'
 import { countTokens, estimateTokens } from '../core/tokenCounter'
 import { extractSkeleton } from '../core/skeletonizer'
+import { COMMON_CONFIG_FILES } from '../core/config'
 import clipboardy from 'clipboardy'
 import fs from 'fs-extra'
 import path from 'path'
@@ -31,15 +32,28 @@ export async function pack(): Promise<void> {
 		const resolved = await resolveReferences(cbcontext.references)
 		console.log(chalk.green(`✓ Resolved ${resolved.size} file references`))
 
+		const includedFiles = new Set<string>()
 		let resolvedContent = ''
 
 		for (const [filePath, { type, content }] of resolved.entries()) {
+			const normalizedPath = path.normalize(filePath)
+
+			// Skip if already included or if it's a common config file
+			if (
+				includedFiles.has(normalizedPath) ||
+				COMMON_CONFIG_FILES.includes(normalizedPath)
+			) {
+				continue
+			}
+
 			if (type === 'skeleton') {
 				const skeleton = extractSkeleton(content, filePath)
 				resolvedContent += renderFileContent(filePath, skeleton, true)
 			} else {
 				resolvedContent += renderFileContent(filePath, content, false)
 			}
+
+			includedFiles.add(normalizedPath)
 		}
 
 		const fileTreeStr = renderFileTree(fileTree)

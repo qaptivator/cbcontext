@@ -1,6 +1,7 @@
 import fs from 'fs-extra'
 import path from 'path'
 import glob from 'fast-glob'
+import { COMMON_CONFIG_FILES } from './config'
 
 export interface FileTreeNode {
 	name: string
@@ -102,7 +103,7 @@ function shouldIgnore(filePath: string, patterns: string[]): boolean {
 
 	// Check .gitignore patterns
 	for (const pattern of patterns) {
-		const normalized = pattern.replace(/\/$/, '') // Remove trailing slash
+		const normalized = pattern.replace(/\/$/, '')
 		if (filePath.includes(normalized)) return true
 		if (filePath.startsWith(normalized)) return true
 	}
@@ -111,18 +112,12 @@ function shouldIgnore(filePath: string, patterns: string[]): boolean {
 }
 
 export async function loadCommonConfigs(): Promise<string> {
-	const configs = [
-		'package.json',
-		'tsconfig.json',
-		'pyproject.toml',
-		'Cargo.toml',
-	]
 	let configContent = ''
 
-	for (const config of configs) {
+	for (const config of COMMON_CONFIG_FILES) {
 		try {
 			const content = await fs.readFile(config, 'utf-8')
-			configContent += `\n### ${config}\n\`\`\`json\n${content}\n\`\`\`\n`
+			configContent += `\n### ${config}\n\`\`\`\n${content}\n\`\`\`\n`
 		} catch {
 			continue
 		}
