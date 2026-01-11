@@ -1,28 +1,74 @@
-import { Command } from 'commander'
-import clipboard from 'clipboardy'
 import chalk from 'chalk'
-import { parseCBContext, loadCursorRules } from '../core/parser'
-import { packContext } from '../core/pack'
+import {
+	parseCBContext,
+	loadCursorRules,
+	resolveReferences,
+} from '../core/parser'
+import {
+	buildFileTree,
+	renderFileTree,
+	loadCommonConfigs,
+} from '../core/fileHandler'
+import { formatPackedContext, renderFileContent } from '../core/formatter'
+import { countTokens, estimateTokens } from '../core/tokenCounter'
+import { extractSkeleton } from '../core/skeletonizer'
+import clipboardy from 'clipboardy'
+import fs from 'fs-extra'
+import path from 'path'
 
-export function packCommand(): Command {
-	return new Command('pack')
-		.description('Pack codebase context into clipboard')
-		.action(async () => {
-			try {
-				console.log(chalk.blue('🔍 Reading .cbcontext...'))
+export async function pack(): Promise<void> {
+	try {
+		console.log(chalk.blue.bold('\n📦 Packing codebase context...\n'))
 
-				const cbctx = await parseCBContext()
-				const cursorRules = await loadCursorRules()
+		const cbcontext = await parseCBContext()
+		const cursorRules = await loadCursorRules()
+		const fileTree = await buildFileTree()
+		const commonConfigs = await loadCommonConfigs()
 
-				const payload = await packContext(cbctx, cursorRules)
+		console.log(chalk.green('✓ Parsed .cbcontext'))
+		console.log(chalk.green('✓ Built file tree'))
 
-				await clipboard.write(payload)
+		const resolved = await resolveReferences(cbcontext.references)
+		console.log(chalk.green(`✓ Resolved ${resolved.size} file references`))
 
-				console.log(chalk.green('✨ Context packed to clipboard!'))
-				console.log(chalk.gray('Paste into ChatGPT/Claude to start coding.'))
-			} catch (error) {
-				console.error(chalk.red(`❌ Error: ${error}`))
-				process.exit(1)
+		let resolvedContent = ''
+
+		for (const [filePath, { type, content }] of resolved.entries()) {
+			if (type === 'skeleton') {
+				const skeleton = extractSkeleton(content, filePath)
+				resolvedContent += renderFileContent(filePath, skeleton, true)
+			} else {
+				resolvedContent += renderFileContent(filePath, content, false)
 			}
-		})
+		}
+
+		const fileTreeStr = renderFileTree(fileTree)
+		const packed = formatPackedContext(
+			fileTreeStr,
+			cbcontext.instructions,
+			commonConfigs,
+			cursorRules,
+			resolvedContent,
+			estimateTokens(resolvedContent + cbcontext.instructions)
+		)
+
+		const tokens = countTokens(packed)
+		console.log(chalk.yellow(`\n📊 Context size: ${estimateTokens(packed)}`))
+
+		if (tokens > 120000) {
+			console.log(
+				chalk.red(
+					'\n⚠️  Warning: Context exceeds typical LLM limits. Consider removing some file references.'
+				)
+			)
+		}
+
+		await clipboardy.write(packed)
+		console.log(chalk.green.bold('\n✅ Context copied to clipboard!\n'))
+
+		console.log(chalk.gray('You can now paste this into your LLM chat.\n'))
+	} catch (error) {
+		console.error(chalk.red('❌ Error packing context:'), error)
+		process.exit(1)
+	}
 }
