@@ -9,6 +9,7 @@ export interface FileChange {
 }
 
 export interface LLMResponse {
+	summary?: string
 	changes: FileChange[]
 }
 
