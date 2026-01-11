@@ -36,11 +36,11 @@ export async function pack(): Promise<void> {
 			process.exit(1)
 		} else {
 			console.log(
-				chalk.cyan(`Found ${cbcontextFiles.length} .cbcontext file(s):`)
+				chalk.cyan(`! Found ${cbcontextFiles.length} .cbcontext file(s)`)
 			)
-			for (const [f, i] of cbcontextFiles.entries()) {
+			/*for (const [f, i] of cbcontextFiles.entries()) {
 				console.log(chalk.gray(`  ${i + 1}. ${f}`))
-			}
+			}*/
 		}
 
 		// Parse all .cbcontext files
