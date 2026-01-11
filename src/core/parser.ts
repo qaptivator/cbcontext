@@ -19,7 +19,8 @@ export async function parseCBContext(
 		const instructionLines: string[] = []
 
 		for (const line of lines) {
-			const trimmed = line.trim()
+			// for the md (markdown) vscode extension
+			const trimmed = line.trim().replaceAll('\\*', '*')
 
 			if (trimmed.startsWith('//')) continue
 

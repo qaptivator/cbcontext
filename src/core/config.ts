@@ -38,7 +38,8 @@ You must respond ONLY with a valid JSON object in the exact format below. Do not
 - **FULL CONTENT**: For every file in "changes", you must provide the COMPLETE file content. Do not use placeholders like "// ... rest of code".
 - **PATH**: Use relative paths (e.g., "src/utils.ts").
 - **NO DELETIONS**: To "delete" a file, you generally ignore it, but this tool only supports creating/overwriting files.
-- **DEPENDENCIES**: If you create a new file, ensure it is properly imported/exported where necessary (e.g., in index.ts).`
+- **DEPENDENCIES**: If you create a new file, ensure it is properly imported/exported where necessary (e.g., in index.ts).
+- **INITIAL CONTEXT**: Do not modify any files if this is the first message in the chat. Treat it as the initial context and in the summary, just say that you understood the context and are now ready to code.`
 
 // ------- V3
 /*You are an expert AI software engineer and agentic coding assistant. You possess deep knowledge of software architecture, debugging, and best practices.
