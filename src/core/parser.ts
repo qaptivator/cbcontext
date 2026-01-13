@@ -28,6 +28,10 @@ export async function parseCBContext(
 				continue
 			}
 
+			if (trimmed.startsWith('@ignorefile')) {
+				break
+			}
+
 			if (trimmed.startsWith('@@') || trimmed.startsWith('@')) {
 				const ref = trimmed.match(/^(@+)(.+?)(\s*\/\/.*)?$/)
 				if (ref) {

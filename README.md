@@ -45,6 +45,8 @@ although, it has special tags, which you can use to further improve it:
 - `@@all` -- includes skeletons of all files. use carefully.
 - `@all` -- includes ALL files. _use this carefully_, since it may skyrocket your token usage, and in **most** cases, cut off your message.
 - `@nosystem` -- dont include the system prompt to output code changes as json. might be useful if you need just the file context.
+- `@ignorefile` -- immediately stops reading the config. everything before this will be included, everything after not. useful for commenting out big parts of files, especially considering that we dont ahve `/* ... */` here.
+- `//` -- a regular comment. just ignores whatever is on this line.
 
 **note:** for compatability, this cli will also add `.cursorrules`, `.windsurfrules` and so on into the context as well, so you can plug in and immediately use your existing rules. **ALTHOUGH** it doesnt parse `@` tags the same way as `.cbcontext` ones, so if you want to include relevant files, use our config.
 
@@ -73,6 +75,7 @@ npm link
 - [ ] make fuzzy diffing use two separate fields instead of +++ and ---
 - [ ] make better configurability
 - [ ] make skeletonizing support more programming languages
+- [ ] add exetrnal support in `src/index.ts`
 
 # license
 
