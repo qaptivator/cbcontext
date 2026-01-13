@@ -44,8 +44,11 @@ although, it has special tags, which you can use to further improve it:
 - `@@` -- include a file "skeleton" in the context. resolves to the function definitions, but without their implementation. this supports most languages, but it uses basic string operations instead of a true AST, so expect irregularities in other noncommon languages.
 - `@@all` -- includes skeletons of all files. use carefully.
 - `@all` -- includes ALL files. _use this carefully_, since it may skyrocket your token usage, and in **most** cases, cut off your message.
+- `@nosystem` -- dont include the system prompt to output code changes as json. might be useful if you need just the file context.
 
 **note:** for compatability, this cli will also add `.cursorrules`, `.windsurfrules` and so on into the context as well, so you can plug in and immediately use your existing rules. **ALTHOUGH** it doesnt parse `@` tags the same way as `.cbcontext` ones, so if you want to include relevant files, use our config.
+
+**note 2:** markdown extensions in vscode can do various formatting with the asterisk character, so use `\*` instead, and cbcontext will replace it with `*`.
 
 # build locally
 

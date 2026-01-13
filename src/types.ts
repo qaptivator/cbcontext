@@ -1,6 +1,11 @@
+export interface CBContextFileFlags {
+	nosystem: boolean
+}
+
 export interface CBContextFile {
 	references: string[]
 	instructions: string
+	flags: CBContextFileFlags
 }
 
 export type ChangeType = 'full' | 'fuzzy'

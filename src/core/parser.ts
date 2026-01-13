@@ -3,9 +3,14 @@ import path from 'path'
 import glob from 'fast-glob'
 import { COMMON_CONFIG_FILES, GLOB_IGNORES } from './config'
 
+export interface CBContextFileFlags {
+	nosystem: boolean
+}
+
 export interface CBContextFile {
 	references: string[]
 	instructions: string
+	flags: CBContextFileFlags
 }
 
 export async function parseCBContext(
@@ -17,12 +22,20 @@ export async function parseCBContext(
 
 		const references: string[] = []
 		const instructionLines: string[] = []
+		const flags: CBContextFileFlags = {
+			nosystem: false,
+		}
 
 		for (const line of lines) {
 			// for the md (markdown) vscode extension
 			const trimmed = line.trim().replaceAll('\\*', '*')
 
 			if (trimmed.startsWith('//')) continue
+
+			if (trimmed.startsWith('@nosystem')) {
+				flags.nosystem = true
+				continue
+			}
 
 			if (trimmed.startsWith('@@') || trimmed.startsWith('@')) {
 				const ref = trimmed.match(/^(@+)(.+?)(\s*\/\/.*)?$/)
@@ -36,7 +49,7 @@ export async function parseCBContext(
 
 		const instructions = instructionLines.join('\n').trim()
 
-		return { references, instructions }
+		return { references, instructions, flags }
 	} catch (error) {
 		throw new Error(`Failed to parse .cbcontext: ${error}`)
 	}

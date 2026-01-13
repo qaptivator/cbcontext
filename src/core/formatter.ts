@@ -10,13 +10,15 @@ export function formatPackedContext(
 	commonConfigs: string,
 	cursorRules: string,
 	resolvedContent: string,
-	tokenEstimate: string
+	tokenEstimate: string,
+	includeSystemPrompt: boolean = true
 ): string {
 	let context = `# Codebase Context\n\n`
 
-	context += `**Token estimate: ${tokenEstimate}**\n\n`
+	//context += `**Token estimate: ${tokenEstimate}**\n\n`
 
-	context += `## System Prompt\n\n${createSystemPrompt()}\n\n`
+	if (includeSystemPrompt)
+		context += `## System Prompt\n\n${createSystemPrompt()}\n\n`
 
 	if (cursorRules) {
 		context += `## Existing Rules\n\n${cursorRules}\n\n`

@@ -3,6 +3,8 @@ import {
 	parseCBContext,
 	loadCursorRules,
 	resolveReferences,
+	type CBContextFile,
+	type CBContextFileFlags,
 } from '../core/parser'
 import {
 	buildFileTree,
@@ -46,9 +48,11 @@ export async function pack(): Promise<void> {
 		// Parse all .cbcontext files
 		const allReferences: string[] = []
 		const allInstructions: string[] = []
+		let contextFlags: CBContextFileFlags = { nosystem: false }
 
 		for (const cbcontextFile of cbcontextFiles) {
 			const context = await parseCBContext(cbcontextFile)
+			contextFlags = Object.assign(contextFlags, context.flags)
 			allReferences.push(...context.references)
 			if (context.instructions) {
 				allInstructions.push(context.instructions)
@@ -97,7 +101,8 @@ export async function pack(): Promise<void> {
 			commonConfigs,
 			cursorRules,
 			resolvedContent,
-			estimateTokens(resolvedContent + combinedInstructions)
+			estimateTokens(resolvedContent + combinedInstructions),
+			!contextFlags.nosystem
 		)
 
 		const tokens = countTokens(packed)
