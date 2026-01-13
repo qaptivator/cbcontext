@@ -2,16 +2,7 @@ import fs from 'fs-extra'
 import path from 'path'
 import glob from 'fast-glob'
 import { COMMON_CONFIG_FILES, GLOB_IGNORES } from './config'
-
-export interface CBContextFileFlags {
-	nosystem: boolean
-}
-
-export interface CBContextFile {
-	references: string[]
-	instructions: string
-	flags: CBContextFileFlags
-}
+import type { CBContextFile, CBContextFileFlags } from '../types'
 
 export async function parseCBContext(
 	filePath: string = '.cbcontext'

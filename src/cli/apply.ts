@@ -3,19 +3,7 @@ import clipboardy from 'clipboardy'
 import fs from 'fs-extra'
 import path from 'path'
 import * as readline from 'readline'
-
-export type ChangeType = 'full' | 'fuzzy'
-
-export interface FileChange {
-	path: string
-	content: string
-	type?: ChangeType
-}
-
-export interface LLMResponse {
-	summary?: string
-	changes: FileChange[]
-}
+import type { FileChange, LLMResponse } from '../types'
 
 function applyFuzzy(original: string, patch: string): string {
 	let result = original

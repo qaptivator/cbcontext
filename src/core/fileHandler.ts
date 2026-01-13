@@ -2,12 +2,7 @@ import fs from 'fs-extra'
 import path from 'path'
 import glob from 'fast-glob'
 import { COMMON_CONFIG_FILES } from './config'
-
-export interface FileTreeNode {
-	name: string
-	type: 'file' | 'dir'
-	children?: FileTreeNode[]
-}
+import type { FileTreeNode } from '../types'
 
 export async function buildFileTree(
 	rootDir: string = '.',

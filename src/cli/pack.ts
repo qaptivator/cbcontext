@@ -3,9 +3,8 @@ import {
 	parseCBContext,
 	loadCursorRules,
 	resolveReferences,
-	type CBContextFile,
-	type CBContextFileFlags,
 } from '../core/parser'
+import type { CBContextFile, CBContextFileFlags } from '../types'
 import {
 	buildFileTree,
 	renderFileTree,

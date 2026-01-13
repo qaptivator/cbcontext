@@ -28,3 +28,9 @@ export interface PackedContext {
 	skeletons: Map<string, string>
 	fullFiles: Map<string, string>
 }
+
+export interface FileTreeNode {
+	name: string
+	type: 'file' | 'dir'
+	children?: FileTreeNode[]
+}
